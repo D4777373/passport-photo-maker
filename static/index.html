@@ -1,0 +1,180 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="color-scheme" content="light">
+<title>Free Passport Photo Maker | Resize Photos &amp; Signatures Online</title>
+<!-- SEO_HEAD -->
+<link rel="stylesheet" href="/vendor/cropper.min.css">
+<link rel="stylesheet" href="/static/style.css">
+<script defer src="/vendor/cropper.min.js"></script>
+<script defer src="/static/presets.js"></script>
+<script defer src="/static/export.js"></script>
+<script defer src="/static/geometry.js"></script>
+<script defer src="/static/validation.js"></script>
+<script defer src="/static/app.js"></script>
+</head>
+<body>
+<header class="topbar">
+  <div class="shell head">
+    <a class="brand" href="/" aria-label="Passport Photo Maker home">
+      <span class="brand-icon" aria-hidden="true"><svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="3" y="3" width="18" height="18" rx="4"/><circle cx="12" cy="9" r="3"/><path d="M6.5 19v-1a5.5 5.5 0 0 1 11 0v1"/></svg></span>
+      Passport Photo Maker
+    </a>
+    <span class="privacy"><span class="privacy-dot"></span> <span id="privacy-text">On-device editing</span></span>
+  </div>
+</header>
+<main class="shell">
+  <div class="intro">
+    <h1>Prepare your application photo</h1>
+    <p>Crop, resize and compress photos, signatures and document images for your application.</p>
+  </div>
+  <div class="preset-bar panel"><div><label for="preset">Application / document type</label><select id="preset"></select></div><div class="preset-summary"><p id="preset-note"></p><a id="preset-source" target="_blank" rel="noopener noreferrer" hidden>View official instructions ↗</a></div></div>
+  <details class="live-note"><summary>Does your application require live photo capture?</summary><p>SSC and other portals may require an official webcam or mobile capture. Complete that step on the official portal; this editor prepares separately requested image uploads only.</p></details>
+  <div class="workspace">
+    <section class="panel editor" aria-labelledby="editor-heading">
+      <div class="panel-head">
+        <div><h2 id="editor-heading">Frame your photo</h2><p id="editor-hint">Upload a clear, front-facing portrait.</p></div>
+        <button id="replace" class="button secondary compact" type="button" hidden>Change photo</button>
+      </div>
+      <input id="file" type="file" accept="image/jpeg,image/png,image/webp" hidden>
+      <button id="dropzone" class="dropzone" type="button">
+        <span class="upload-icon" aria-hidden="true"><svg viewBox="0 0 48 48" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"><rect x="7" y="8" width="34" height="32" rx="6"/><circle cx="18" cy="18" r="4"/><path d="M9 34l11-10 7 6 6-9 8 11"/></svg></span>
+        <strong>Choose a photo</strong>
+        <span>or drag and drop it here</span>
+        <span class="upload-cta">Browse files <span aria-hidden="true">↗</span></span>
+        <small>JPG, PNG, WebP · up to 32 MB</small>
+      </button>
+      <div id="editor-area" hidden>
+        <div class="crop-stage" id="crop-stage" tabindex="0" aria-label="Crop editor. Use arrow keys to move the crop, plus or minus to zoom.">
+          <img id="photo" alt="Original photo for cropping">
+        </div>
+        <div class="toolbar">
+          <div class="zoom-controls" role="group" aria-label="Zoom controls">
+            <button class="icon-button" id="zoom-out" type="button" aria-label="Zoom out">−</button>
+            <input id="zoom-slider" type="range" min="25" max="400" step="1" value="100" aria-label="Photo zoom"><span id="zoom-value" aria-live="off">100%</span>
+            <button class="icon-button" id="zoom-in" type="button" aria-label="Zoom in">+</button>
+          </div>
+          <div class="edit-actions">
+            <button id="fit-photo" type="button" class="button secondary compact" title="Centre the image and fill the crop without blank areas">Fit photo</button>
+            <button id="reset" type="button" class="button secondary compact">Reset crop</button>
+            <button id="remove-photo" type="button" class="button quiet compact">Remove</button>
+          </div>
+        </div>
+        <p class="helper zoom-hint">Zoom to frame your face, drag the image to position it, or use Fit photo to fill the current crop.</p>
+        <div class="image-info" id="image-info"></div>
+      </div>
+      <p id="upload-status" class="status" role="status" aria-live="polite"></p>
+      <div class="framing-guide">
+        <svg class="guide-icon" viewBox="0 0 64 76" fill="none" aria-hidden="true"><rect x="4" y="4" width="56" height="68" rx="5" fill="#fff" stroke="#90aaa7" stroke-dasharray="3 3"/><path d="M12 68c0-12 9-19 20-19s20 7 20 19" fill="#d8e8e6"/><ellipse cx="32" cy="31" rx="13" ry="19" fill="#d8e8e6" stroke="#447c75"/><path d="M4 34h56M32 4v68" stroke="#447c75" stroke-dasharray="3 4" opacity=".55"/></svg>
+        <div><h3 id="guide-title">Framing tips</h3><p id="guide-copy">Keep your face centred, eyes open and upper shoulders visible. Leave space above your head. Drag the box or its corners to adjust.</p></div>
+      </div>
+    </section>
+    <div class="details">
+      <section class="panel settings" aria-labelledby="settings-heading">
+        <div class="panel-head"><div><h2 id="settings-heading">Output settings</h2><p>Set the exact dimensions, file size and background.</p></div></div>
+        <div class="form-size">
+          <label for="form-size">Enter dimensions from your application</label>
+          <div class="size-entry"><input id="form-size" type="text" maxlength="80" placeholder="e.g. 3.5 × 4.5 cm" autocomplete="off" aria-describedby="form-size-hint"><button id="apply-size" class="button secondary" type="button">Apply size</button></div>
+          <p id="form-size-hint" class="helper">Width × height, in mm, cm, inches or px. Example: 200 x 230 px.</p>
+          <p id="form-size-status" class="status" role="status"></p>
+        </div>
+        <div class="field-row"><label for="unit">Dimensions</label><select id="unit"><option value="mm">Millimetres (mm)</option><option value="cm">Centimetres (cm)</option><option value="in">Inches (in)</option><option value="px">Pixels (px)</option></select></div>
+        <div class="fields">
+          <div><label id="width-label" for="width">Width (mm)</label><input id="width" type="number" min="10" max="200" step="0.1" value="35" inputmode="decimal"></div>
+          <div><label id="height-label" for="height">Height (mm)</label><input id="height" type="number" min="10" max="200" step="0.1" value="45" inputmode="decimal"></div>
+          <div><label for="dpi">Resolution</label><select id="dpi"><option value="150">150 DPI</option><option value="200">200 DPI</option><option value="300" selected>300 DPI</option><option value="600">600 DPI</option></select></div>
+        </div>
+        <div class="fields two">
+          <div><label for="min-kb">Min JPG size (KB)</label><input id="min-kb" type="number" min="0" max="5000" step="1" placeholder="None" inputmode="numeric"></div>
+          <div><label for="max-kb">Max JPG size (KB)</label><input id="max-kb" type="number" min="1" max="5000" step="1" placeholder="None" inputmode="numeric"></div>
+        </div>
+        <label class="check-row"><input id="pad-min" type="checkbox"> <span>Allow JPEG metadata padding if below minimum <small>Does not alter image pixels; some portals may strip metadata.</small></span></label>
+        <div id="background-options">
+          <label for="background">Background</label>
+          <select id="background"><option value="original">Keep original · on-device</option><option value="white" selected>AI — pure white</option><option value="offwhite">AI — off-white</option><option value="gray">AI — light grey</option><option value="blue">AI — light blue</option></select>
+        </div>
+        <div id="caption-fields" hidden>
+          <label for="caption-name">Name as required on the form</label><input id="caption-name" type="text" maxlength="80" placeholder="Your full name">
+          <label for="caption-date">Actual date of photograph</label><input id="caption-date" type="date">
+        </div>
+        <div class="specs">
+          <div><span>Output size</span><strong id="pixel-size">413 × 531 px</strong></div>
+          <div><span>Print size</span><strong id="print-size"></strong></div><div><span>Format</span><strong id="format-note">JPG / PNG</strong></div>
+        </div>
+        <div id="local-note" class="local-note" hidden><strong>On-device processing</strong><span>Files stay in this browser. No AI request or server quota required.</span></div>
+        <div id="usage-panel" class="usage-panel" aria-label="Processing allowance">
+          <div class="usage-top"><span>AI processing allowance</span><strong id="usage-count">Checking…</strong></div>
+          <progress id="usage-meter" value="0" max="5" aria-label="Requests used"></progress>
+          <div class="usage-bottom"><span id="usage-window">Checking server availability</span><span id="server-state" class="server-state"><span class="server-dot"></span><span id="server-state-text">Checking</span></span></div>
+          <p id="usage-message" class="usage-message" role="status" aria-live="polite" hidden></p>
+        </div>
+        <p id="quality-note" class="quality-note" hidden></p>
+        <div id="settings-error" class="validation-summary" hidden>
+          <strong id="validation-count" role="status" aria-live="polite"></strong>
+          <ul id="validation-list"></ul>
+          <p>Choose an issue to jump to the field, or select Fix settings below.</p>
+        </div>
+        <button id="generate" class="button primary generate" type="button" disabled>
+          <svg class="sparkle" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3l2.5 6.5L21 12l-6.5 2.5L12 21l-2.5-6.5L3 12l6.5-2.5L12 3zM20 3v4M18 5h4"/></svg>
+          <span id="generate-label">Remove background</span>
+          <span class="spinner" id="spinner" hidden aria-hidden="true"></span>
+        </button>
+        <p id="status" class="status" role="status" aria-live="polite"></p>
+        <p id="model-hint" class="helper model-hint">The first run may download the AI model; later runs use the cached model.</p>
+      </section>
+      <section class="panel results" id="results" aria-labelledby="results-heading">
+        <div class="panel-head"><div><h2 id="results-heading">Review &amp; download</h2><p>Compare the original crop with the result.</p></div><button id="inspect" class="button secondary compact" type="button" hidden>Inspect</button></div>
+        <div class="preview-grid">
+          <div class="preview-card">
+            <h3>Before</h3>
+            <div class="preview-well"><div class="photo-frame" id="before-frame"><img id="before" alt="Selected original crop" hidden><span id="before-empty">Your crop</span></div></div>
+          </div>
+          <div class="preview-card">
+            <h3>After</h3>
+            <div class="preview-well"><div class="photo-frame white" id="after-frame"><img id="after" alt="Prepared image" hidden><span id="after-empty">Result</span></div></div>
+          </div>
+        </div>
+        <div id="result-meta" class="result-meta" hidden></div><p id="size-result" class="status" hidden></p>
+        <div id="size-actions" class="size-actions" hidden>
+          <button id="edit-size-limits" type="button" class="button secondary">Edit KB limits</button>
+          <button id="pad-retry" type="button" class="button secondary" hidden>Allow padding &amp; retry</button>
+          <button id="download-anyway" type="button" class="button quiet">Download JPG anyway</button>
+        </div>
+        <div class="downloads">
+          <button id="download-jpg" class="button primary" disabled>Download JPG <span aria-hidden="true">↓</span></button>
+          <button id="download-png" class="button secondary" disabled>Download PNG <span aria-hidden="true">↓</span></button>
+        </div>
+        <p class="helper">Review the edges before submitting. For printing, use actual size (100%).</p>
+      </section>
+    </div>
+  </div>
+  <section class="panel public-help" aria-labelledby="help-heading">
+    <h2 id="help-heading">Prepare photographs for application forms</h2>
+    <p>Choose a passport or government exam template, enter exact measurements, and check the file size before downloading. Crop, resize, and compress signatures or thumb impressions without sending them to the AI server.</p>
+    <div class="resource-nav"><a href="/photo-size-guide">Photo dimensions and DPI guide</a><a href="/jpeg-compression-guide">JPEG file-size and compression guide</a><a href="/privacy">Privacy and processing</a></div>
+  </section>
+  <footer class="footer"><p>Crop and compression run in your browser; optional AI sends a reduced photo to the app server. Check the issuing authority’s size, framing and editing rules.</p></footer>
+</main>
+<dialog id="size-dialog" class="inspect-dialog size-dialog" aria-labelledby="size-dialog-heading">
+  <div class="inspect-header"><div><h2 id="size-dialog-heading">Download outside the requested range?</h2><p id="size-dialog-detail"></p></div></div>
+  <p class="helper">This file may be rejected by your application portal. It is not marked as meeting your file-size settings.</p>
+  <div class="size-actions"><button id="cancel-size-download" class="button secondary" type="button" autofocus>Go back</button><button id="confirm-size-download" class="button primary" type="button">Download anyway</button></div>
+</dialog>
+<dialog id="inspect-dialog" class="inspect-dialog" aria-labelledby="inspect-heading">
+  <div class="inspect-header"><div><h2 id="inspect-heading">Inspect your result</h2><p>Review edges and framing at a larger size.</p></div><button id="close-inspect" class="button secondary" type="button" autofocus>Close</button></div>
+  <div class="inspect-image"><img id="inspect-photo" alt="Enlarged prepared image"></div>
+</dialog>
+<dialog id="processing-dialog" class="processing-dialog" aria-labelledby="processing-heading" aria-describedby="processing-description">
+  <div class="processing-visual" aria-hidden="true"><span class="processing-orbit"></span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="5" width="18" height="22" rx="4"/><circle cx="16" cy="12" r="3.3"/><path d="M11 22a5 5 0 0 1 10 0M27 2v6M24 5h6"/></svg></div>
+  <h2 id="processing-heading">Preparing your ID photo</h2>
+  <p id="processing-description">Your photo is being uploaded and processed. The first run may take a few minutes.</p>
+  <div class="indeterminate" role="progressbar" aria-label="Processing photo"><span></span></div>
+  <div class="processing-details"><span id="processing-stage">Processing background</span><span id="elapsed-time">0s elapsed</span></div>
+  <p class="helper">Keep this page open. No exact completion percentage is available.</p>
+  <button id="stop-waiting" class="button secondary" type="button">Stop waiting</button>
+  <p id="cancel-hint" class="helper cancel-hint">This closes the preview request; the server may still finish its current job.</p>
+</dialog>
+</body>
+</html>

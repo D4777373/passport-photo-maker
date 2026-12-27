@@ -1,0 +1,7 @@
+{
+  "name": "passport-photo-maker",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Locally run passport photo cropper",
+  "dependencies": { "cropperjs": "1.6.2" }
+}

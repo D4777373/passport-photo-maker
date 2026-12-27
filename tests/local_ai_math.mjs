@@ -1,0 +1,15 @@
+import assert from 'node:assert/strict';
+import {prepareInput,normalizeMask} from '../static/local-ai-math.mjs';
+const count=320*320,pixels=new Uint8ClampedArray(count*4);
+pixels[0]=100;pixels[1]=50;pixels[2]=25;
+const input=prepareInput(pixels);
+assert.equal(input.length,count*3);
+assert.ok(Math.abs(input[0]-(1-.485)/.229)<1e-5);
+assert.ok(Math.abs(input[count]-(.5-.456)/.224)<1e-5);
+assert.ok(Math.abs(input[2*count]-(.25-.406)/.225)<1e-5);
+const values=new Float32Array(count).fill(.5);values[0]=0;values[1]=1;
+const alpha=normalizeMask(values);
+assert.equal(alpha[0],0);assert.equal(alpha[1],255);assert.equal(alpha[2],128);
+assert.throws(()=>normalizeMask(new Float32Array(count)));
+assert.throws(()=>normalizeMask(new Float32Array(2)));
+console.log('Local AI input and output math passed.');

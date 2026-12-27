@@ -1,0 +1,16 @@
+.venv/
+node_modules/
+__pycache__/
+*.pyc
+.DS_Store
+
+# Windows attachment metadata and local test output
+*:Zone.Identifier
+*.log
+.env
+.pytest_cache/
+.playwright/
+
+# Static deployment build, not source
+_site/
+.pages-assets/

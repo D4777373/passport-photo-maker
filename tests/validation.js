@@ -1,0 +1,27 @@
+'use strict';
+const assert=require('node:assert/strict');
+const {validate}=require('../static/validation.js');
+const base={width:'35',height:'45',unit:'mm',dpi:'300',minKB:'',maxKB:'',strip:false,name:'',date:''};
+const check=(patch,fields)=>{
+  const result=validate({...base,...patch});
+  assert.deepEqual(result.errors.map(issue=>issue.field),fields,JSON.stringify(patch));
+  return result;
+};
+assert.deepEqual(check({},[]).pixels,[413,531]);
+check({width:''},['width']);
+check({width:'5',height:'201'},['width','height']);
+check({unit:'cm',width:'3.5',height:'4.5'},[]);
+check({unit:'in',width:'2',height:'2'},[]);
+check({unit:'px',width:'10',height:'2401'},['width','height']);
+check({unit:'px',width:'200.5',height:'230'},['width']);
+assert.match(check({width:'200',dpi:'600'},['width']).errors[0].message,/4724 px at 600 DPI/);
+check({minKB:'-1',maxKB:'0'},['min-kb','max-kb']);
+assert.match(check({minKB:'100',maxKB:'50'},['max-kb']).errors[0].message,/50 KB.*100 KB/);
+check({maxKB:'',badInput:['max-kb']},['max-kb']);
+check({minKB:'20',maxKB:'50'},[]);
+check({strip:true},['caption-name','caption-date']);
+check({strip:true,unit:'px',width:'50',height:'50',name:'Example',date:'2026-12-28'},['width','height']);
+check({strip:true,name:'Example',date:'2026-12-28'},[]);
+check({dpi:''},['dpi']);
+check({width:'35',badInput:['width']},['width']);
+console.log('V6 validation tests passed: field-level dimensions, output bounds, KB ranges, required fields and blank inputs.');

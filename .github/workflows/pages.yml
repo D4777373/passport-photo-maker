@@ -1,0 +1,64 @@
+name: Build and deploy free photo maker
+on:
+  push:
+    branches: [main]
+  workflow_dispatch:
+permissions:
+  contents: read
+  pages: write
+  id-token: write
+concurrency:
+  group: github-pages
+  cancel-in-progress: false
+jobs:
+  build:
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    steps:
+      - uses: actions/checkout@v6
+      - uses: actions/setup-node@v4
+        with:
+          node-version: '22'
+      - uses: actions/setup-python@v5
+        with:
+          python-version: '3.12'
+      - name: Configure Pages
+        id: pages
+        uses: actions/configure-pages@v5
+      - name: Install browser assets
+        run: |
+          npm ci --ignore-scripts
+          npm install --no-save --package-lock=false --ignore-scripts onnxruntime-web@1.22.0
+          mkdir -p .pages-assets
+          curl --fail --location --retry 3 --output .pages-assets/u2netp.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+          curl --fail --location --retry 3 --output .pages-assets/U2NET-LICENSE.txt https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE
+      - name: Validate and build public site
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+          GOOGLE_SITE_VERIFICATION: ${{ vars.GOOGLE_SITE_VERIFICATION }}
+        run: |
+          node tests/geometry.js
+          node tests/validation.js
+          node tests/local_ai_math.mjs
+          python scripts/build_pages.py --base-url "$SITE_URL" --ort-dir node_modules/onnxruntime-web --model .pages-assets/u2netp.onnx --model-license .pages-assets/U2NET-LICENSE.txt
+      - name: Verify browser before publication
+        env:
+          SITE_URL: ${{ steps.pages.outputs.base_url }}
+        run: |
+          python -m pip install playwright
+          python -m playwright install --with-deps chromium
+          python tests/pages_smoke.py --site-url "$SITE_URL"
+      - uses: actions/upload-pages-artifact@v4
+        with:
+          path: _site
+  deploy:
+    needs: build
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Deploy verified build
+        id: deployment
+        uses: actions/deploy-pages@v4
