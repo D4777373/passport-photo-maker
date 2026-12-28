@@ -5,7 +5,7 @@ const PhotoMaskEditor = (() => {
   const canvas = $('mask-preview'), dialog = $('mask-dialog'), scroller = $('mask-scroll');
   const ctx = canvas.getContext('2d');
   const MAX_EDGE = 1200, MAX_HISTORY = 8;
-  let source, mask, initial, commit, color, stroke = null, cursor = null, undo = [], redo = [];
+  let source, mask, initial, overlay, hatch, commit, color, stroke = null, cursor = null, undo = [], redo = [];
   const create = (w,h) => Object.assign(document.createElement('canvas'), {width:w,height:h});
   const clone = a => { const b=create(a.width,a.height); b.getContext('2d').drawImage(a,0,0); return b; };
   const snapshot = () => mask.getContext('2d').getImageData(0,0,mask.width,mask.height);
@@ -13,10 +13,29 @@ const PhotoMaskEditor = (() => {
   const brush = () => Number($('mask-brush').value);
   const original = () => $('mask-original').checked;
   const mode = () => $('mask-restore').getAttribute('aria-pressed')==='true'?'restore':'erase';
-  const clear = () => {source=mask=initial=commit=null;undo=[];redo=[];stroke=cursor=null;canvas.width=canvas.height=1;};
+  const clear = () => {if(overlay){overlay.width=overlay.height=0;}source=mask=initial=overlay=commit=null;undo=[];redo=[];stroke=cursor=null;canvas.width=canvas.height=1;};
+  function stripedPattern(context){
+    if(!hatch){
+      hatch=create(28,28);const h=hatch.getContext('2d');
+      h.fillStyle='rgba(0,0,0,.18)';h.fillRect(0,0,28,28);
+      // Paired dark and light strokes remain distinct against both light and dark clothing.
+      for(let x=-28;x<=28;x+=28){
+        h.beginPath();h.moveTo(x,28);h.lineTo(x+28,0);
+        h.strokeStyle='#151515';h.lineWidth=9;h.stroke();
+        h.strokeStyle='#fff';h.lineWidth=4;h.stroke();
+      }
+    }
+    return context.createPattern(hatch,'repeat');
+  }
   function controls(){
     $('mask-undo').disabled=!undo.length; $('mask-redo').disabled=!redo.length;
     $('mask-brush-value').textContent=brush()+' px';
+    const view=$('mask-view').value,opacity=$('mask-opacity');
+    $('mask-view').disabled=!original();
+    opacity.disabled=!original()||view==='mono';
+    $('mask-opacity-value').textContent=opacity.value+'%';
+    const hint=!original()?'Final background preview.':view==='mono'?'White = kept · black = removed · grey = soft edges.':view==='hatch'?'Striped areas are removed; clear areas are kept. Preview only.':'Tinted areas are removed; clear areas are kept. Preview only.';
+    if($('mask-view-hint').textContent!==hint)$('mask-view-hint').textContent=hint;
   }
   function draw(){
     if(!mask)return;
@@ -26,19 +45,26 @@ const PhotoMaskEditor = (() => {
       ctx.globalCompositeOperation='destination-in';ctx.drawImage(mask,0,0);
       ctx.globalCompositeOperation='destination-over';ctx.fillStyle=color;ctx.fillRect(0,0,canvas.width,canvas.height);
       ctx.globalCompositeOperation='source-over';
+    }else if($('mask-view').value==='mono'){
+      // Mask-only view: retained foreground is white; removed background is black.
+      ctx.fillStyle='#000';ctx.fillRect(0,0,canvas.width,canvas.height);
+      ctx.drawImage(mask,0,0);
     }else{
-      // Tint removed pixels so missing hair/clothes can be located accurately.
-      ctx.save();ctx.globalAlpha=.27;ctx.fillStyle='#e11d48';
-      const overlay=create(mask.width,mask.height), o=overlay.getContext('2d');
-      o.fillStyle='#e11d48';o.fillRect(0,0,mask.width,mask.height);
+      // Overlay never modifies source or mask; only removed alpha receives the pattern.
+      const view=$('mask-view').value, o=overlay.getContext('2d');
+      o.clearRect(0,0,overlay.width,overlay.height);
+      o.fillStyle=view==='hatch'?stripedPattern(o):view==='cyan'?'#00d9ff':'#f000e8';
+      o.fillRect(0,0,overlay.width,overlay.height);
       o.globalCompositeOperation='destination-out';o.drawImage(mask,0,0);
+      o.globalCompositeOperation='source-over';
+      ctx.save();ctx.globalAlpha=Number($('mask-opacity').value)/100;
       ctx.drawImage(overlay,0,0);ctx.restore();
-      overlay.width=overlay.height=0;
     }
     if(cursor){
       ctx.beginPath();ctx.arc(cursor.x,cursor.y,brush()/2,0,Math.PI*2);
+      ctx.strokeStyle='#111';ctx.lineWidth=5;ctx.stroke();
       ctx.strokeStyle='white';ctx.lineWidth=3;ctx.stroke();
-      ctx.strokeStyle=mode()==='restore'?'#087f51':'#d92142';ctx.lineWidth=1.5;ctx.stroke();
+      ctx.strokeStyle=mode()==='restore'?'#087f51':'#d92142';ctx.lineWidth=1;ctx.stroke();
     }
     controls();
   }
@@ -75,6 +101,7 @@ const PhotoMaskEditor = (() => {
   $('mask-restore').onclick=()=>{setMode('restore');$('mask-original').checked=true;draw();};
   $('mask-erase').onclick=()=>{setMode('erase');$('mask-original').checked=false;draw();};
   $('mask-brush').oninput=draw;$('mask-original').onchange=draw;$('mask-zoom').oninput=zoom;
+  $('mask-view').onchange=draw;$('mask-opacity').oninput=draw;
   $('mask-undo').onclick=()=>{if(undo.length){redo.push(snapshot());restore(undo.pop());draw();}};
   $('mask-redo').onclick=()=>{if(redo.length){undo.push(snapshot());restore(redo.pop());draw();}};
   $('mask-reset').onclick=()=>{remember();mask.getContext('2d').clearRect(0,0,mask.width,mask.height);mask.getContext('2d').drawImage(initial,0,0);draw();};
@@ -94,7 +121,7 @@ const PhotoMaskEditor = (() => {
       const sx=aiMask.width/photo.naturalWidth,sy=aiMask.height/photo.naturalHeight;
       initial.getContext('2d').drawImage(aiMask,x*sx,y*sy,w*sx,h*sy,0,0,mw,mh);
     }
-    mask=clone(initial);
+    mask=clone(initial);overlay=create(mw,mh);
     if(edited){mask.getContext('2d').clearRect(0,0,mw,mh);mask.getContext('2d').drawImage(edited,0,0,mw,mh);}
     color=background;commit=onApply;undo=[];redo=[];canvas.width=mw;canvas.height=mh;
     $('mask-original').checked=true;$('mask-zoom').value=100;$('mask-brush').value=24;

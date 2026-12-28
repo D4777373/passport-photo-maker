@@ -37,10 +37,28 @@ def run():
                 expect(page.locator("#download-jpg")).to_be_enabled(timeout=30000)
                 page.locator("#correct-mask").click()
                 expect(page.locator("#mask-dialog")).to_be_visible()
-                page.locator("#mask-original").uncheck()
                 canvas=page.locator("#mask-preview")
                 def pixel(x,y):
                     return canvas.evaluate("(c,p)=>Array.from(c.getContext('2d').getImageData(Math.floor(c.width*p[0]),Math.floor(c.height*p[1]),1,1).data)",[x,y])
+                # Red subject and background: the default striped overlay must be
+                # distinguishable without changing retained pixels or the exported mask.
+                assert pixel(.5,.5)[:3]==[180,62,57]
+                colors=canvas.evaluate("""c=>{const d=c.getContext('2d').getImageData(0,0,56,56).data;
+                  const s=new Set();for(let i=0;i<d.length;i+=4)s.add([d[i],d[i+1],d[i+2]].join(','));return s.size;}""")
+                assert colors>3,colors
+                page.locator("#mask-view").select_option("mono")
+                assert pixel(.1,.2)[:3]==[0,0,0]
+                assert pixel(.5,.5)[:3]==[255,255,255]
+                page.locator("#mask-view").select_option("cyan")
+                page.locator("#mask-opacity").fill("100")
+                assert pixel(.1,.2)[:3]==[0,217,255]
+                assert pixel(.5,.5)[:3]==[180,62,57]
+                page.locator("#mask-opacity").fill("20")
+                assert pixel(.1,.2)[:3]!=[0,217,255]
+                page.locator("#mask-view").select_option("magenta")
+                page.locator("#mask-opacity").fill("100")
+                assert pixel(.1,.2)[:3]==[240,0,232]
+                page.locator("#mask-original").uncheck()
                 def dab(x,y):
                     canvas.scroll_into_view_if_needed()
                     box=canvas.bounding_box()

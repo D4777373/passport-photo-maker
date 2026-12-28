@@ -183,7 +183,21 @@
     <label for="mask-brush">Brush: <output id="mask-brush-value">24 px</output><input id="mask-brush" type="range" min="2" max="160" value="24"></label>
     <label for="mask-zoom">Zoom: <output id="mask-zoom-value">100%</output><input id="mask-zoom" type="range" min="100" max="400" step="25" value="100"></label>
   </div>
-  <label class="mask-original-label"><input id="mask-original" type="checkbox" checked> Show original with removed areas tinted red</label>
+  <div class="mask-view-tools">
+    <label class="mask-original-label"><input id="mask-original" type="checkbox" checked> Show mask overlay</label>
+    <label for="mask-view">Overlay style
+      <select id="mask-view">
+        <option value="hatch" selected>High contrast · striped</option>
+        <option value="cyan">Cyan tint</option>
+        <option value="magenta">Magenta tint</option>
+        <option value="mono">Black &amp; white mask</option>
+      </select>
+    </label>
+    <label for="mask-opacity">Opacity: <output id="mask-opacity-value">65%</output>
+      <input id="mask-opacity" type="range" min="20" max="100" value="65" step="5">
+    </label>
+  </div>
+  <p id="mask-view-hint" class="mask-view-hint" role="status">Striped areas are removed; clear areas are kept. Preview only.</p>
   <div id="mask-scroll" class="mask-scroll"><canvas id="mask-preview" aria-label="Editable photo mask. Drag to restore or erase selected areas."></canvas></div>
   <div class="mask-tools mask-history"><button id="mask-undo" type="button" class="button secondary">Undo</button><button id="mask-redo" type="button" class="button secondary">Redo</button><button id="mask-reset" type="button" class="button secondary">Reset to AI mask</button><button id="mask-apply" type="button" class="button primary">Apply corrections</button></div>
 </dialog>
