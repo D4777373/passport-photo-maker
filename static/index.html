@@ -13,6 +13,7 @@
 <script defer src="/static/export.js"></script>
 <script defer src="/static/geometry.js"></script>
 <script defer src="/static/validation.js"></script>
+<script defer src="/static/mask-editor.js"></script>
 <script defer src="/static/app.js"></script>
 </head>
 <body>
@@ -136,6 +137,7 @@
             <div class="preview-well"><div class="photo-frame white" id="after-frame"><img id="after" alt="Prepared image" hidden><span id="after-empty">Result</span></div></div>
           </div>
         </div>
+        <button id="correct-mask" class="button secondary mask-edit-button" type="button" hidden>Correct background manually</button>
         <div id="result-meta" class="result-meta" hidden></div><p id="size-result" class="status" hidden></p>
         <div id="size-actions" class="size-actions" hidden>
           <button id="edit-size-limits" type="button" class="button secondary">Edit KB limits</button>
@@ -165,6 +167,18 @@
 <dialog id="inspect-dialog" class="inspect-dialog" aria-labelledby="inspect-heading">
   <div class="inspect-header"><div><h2 id="inspect-heading">Inspect your result</h2><p>Review edges and framing at a larger size.</p></div><button id="close-inspect" class="button secondary" type="button" autofocus>Close</button></div>
   <div class="inspect-image"><img id="inspect-photo" alt="Enlarged prepared image"></div>
+</dialog>
+<dialog id="mask-dialog" class="inspect-dialog mask-dialog" aria-labelledby="mask-heading">
+  <div class="inspect-header"><div><h2 id="mask-heading">Refine background</h2><p>Restore missing parts or erase unwanted background. Original pixels are preserved.</p></div><button id="mask-cancel" class="button secondary" type="button">Cancel</button></div>
+  <div class="mask-tools">
+    <button id="mask-restore" class="button secondary" type="button" aria-pressed="true">+ Restore</button>
+    <button id="mask-erase" class="button secondary" type="button" aria-pressed="false">− Erase</button>
+    <label for="mask-brush">Brush: <output id="mask-brush-value">24 px</output><input id="mask-brush" type="range" min="2" max="160" value="24"></label>
+    <label for="mask-zoom">Zoom: <output id="mask-zoom-value">100%</output><input id="mask-zoom" type="range" min="100" max="400" step="25" value="100"></label>
+  </div>
+  <label class="mask-original-label"><input id="mask-original" type="checkbox" checked> Show original with removed areas tinted red</label>
+  <div id="mask-scroll" class="mask-scroll"><canvas id="mask-preview" aria-label="Editable photo mask. Drag to restore or erase selected areas."></canvas></div>
+  <div class="mask-tools mask-history"><button id="mask-undo" type="button" class="button secondary">Undo</button><button id="mask-redo" type="button" class="button secondary">Redo</button><button id="mask-reset" type="button" class="button secondary">Reset to AI mask</button><button id="mask-apply" type="button" class="button primary">Apply corrections</button></div>
 </dialog>
 <dialog id="processing-dialog" class="processing-dialog" aria-labelledby="processing-heading" aria-describedby="processing-description">
   <div class="processing-visual" aria-hidden="true"><span class="processing-orbit"></span><svg viewBox="0 0 32 32" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"><rect x="7" y="5" width="18" height="22" rx="4"/><circle cx="16" cy="12" r="3.3"/><path d="M11 22a5 5 0 0 1 10 0M27 2v6M24 5h6"/></svg></div>

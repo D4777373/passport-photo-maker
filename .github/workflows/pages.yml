@@ -51,6 +51,7 @@ jobs:
           python -m pip install playwright
           python -m playwright install --with-deps chromium
           python tests/pages_smoke.py --site-url "$SITE_URL"
+          python tests/mask_editor_smoke.py
       - uses: actions/upload-pages-artifact@v4
         with:
           path: _site

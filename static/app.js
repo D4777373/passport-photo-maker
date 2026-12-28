@@ -15,6 +15,10 @@ const aiSelected = () => $('background').value !== 'original';
 const browserAI=typeof PhotoLocalAI!=='undefined';
 const needsLocalAI=()=>browserAI&&aiSelected()&&!maskCache;
 const needsServer = () => !browserAI&&aiSelected()&&!maskCache;
+let correctedMask=null;
+const correctionKey=data=>data?[data.x,data.y,data.width,data.height].join(':'):'';
+const correctionFor=data=>correctedMask&&correctedMask.origin===maskCache&&correctedMask.key===correctionKey(data)?correctedMask.canvas:null;
+function clearCorrection(){if(correctedMask)correctedMask.canvas.width=correctedMask.canvas.height=0;correctedMask=null;}
 const processingDialog = $('processing-dialog');
 
 function formatWait(seconds) {
@@ -201,6 +205,7 @@ function controls() {
   $('generate').classList.toggle('needs-fix',invalid);
   $('spinner').hidden = !pending;
   $('generate').setAttribute('aria-busy', String(!!pending));
+  $('correct-mask').hidden = !result || !aiSelected() || !maskCache || !!pending || loading;
   $('download-jpg').disabled = !result || !result.jpgOk || loading;
   $('download-png').disabled = !result?.png || loading;
   $('download-png').hidden = selectedPreset.jpg === true;
@@ -246,6 +251,7 @@ function populatePresets() {
   }
 }
 function clearMask() {
+  clearCorrection();
   if(maskCache) {maskCache.width=0;maskCache.height=0;}
   maskCache=null;
 }
@@ -318,6 +324,7 @@ function currentGeometry() {
 function cropChanged() {
   if (!ready || !cropper) return;
   const current = currentGeometry();
+  if(correctedMask&&correctedMask.key!==correctionKey(current))clearCorrection();
   // Compare against the actual crop sent to the API, not incidental rendering events.
   if (activeCrop && Object.keys(activeCrop).some(key => Math.abs(activeCrop[key] - current[key]) > 0.5)) {
     invalidate('Crop changed. Generate the photo again.');
@@ -511,7 +518,13 @@ function renderCrop(s,data) {
   const x=Math.max(0,data.x), y=Math.max(0,data.y);
   const w=Math.min(photo.naturalWidth-x,data.width),h=Math.min(photo.naturalHeight-y,data.height);
   ctx.drawImage(photo,x,y,w,h,0,0,s.pw,s.ph);
-  if(s.background!=='original') {
+  if(s.background!=='original' && correctionFor(data)) {
+    ctx.globalCompositeOperation='destination-in';
+    ctx.drawImage(correctionFor(data),0,0,s.pw,s.ph);
+    ctx.globalCompositeOperation='destination-over';
+    ctx.fillStyle=backgrounds[s.background];ctx.fillRect(0,0,s.pw,s.ph);
+    ctx.globalCompositeOperation='source-over';
+  } else if(s.background!=='original') {
     if(!maskCache) throw new Error('No background mask available.');
     const sx=maskCache.width/photo.naturalWidth,sy=maskCache.height/photo.naturalHeight;
     ctx.globalCompositeOperation='destination-in';
@@ -668,6 +681,15 @@ $('crop-stage').addEventListener('keydown', e => {
     e.preventDefault();
     cropper.zoom(e.key === '-' ? -.1 : .1);
   }
+});
+$('correct-mask').addEventListener('click',()=>{
+  const data=currentGeometry(), base=maskCache, key=correctionKey(data);
+  if(!result||!data||!base||pending||!aiSelected())return;
+  PhotoMaskEditor.open(photo,data,base,typeof base.cropKey==='string',correctionFor(data),backgrounds[$('background').value],mask=>{
+    if(maskCache!==base||correctionKey(currentGeometry())!==key){mask.width=mask.height=0;return;}
+    clearCorrection();correctedMask={origin:base,key,canvas:mask};
+    generate();
+  });
 });
 $('generate').addEventListener('click', generate);
 $('stop-waiting').addEventListener('click', stopWaiting);
