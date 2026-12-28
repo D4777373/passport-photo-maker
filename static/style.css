@@ -245,3 +245,9 @@ button:focus-visible, input:focus-visible, select:focus-visible, [tabindex]:focu
 .mask-scroll canvas { display:block; margin:0 auto; max-width:none; height:auto; touch-action:none; cursor:crosshair; box-shadow:0 2px 8px #1b353035; }
 .mask-history #mask-apply { margin-left:auto; }
 @media(max-width:500px){ .mask-tools .button { flex:1 1 auto; } .mask-history #mask-apply { flex-basis:100%; margin-left:0; } }
+
+.precision-options {display:grid;gap:.55rem;margin:1rem 0;padding:.85rem;background:var(--surface,#f1f6f5);border:1px solid #dce7e5;border-radius:12px}
+.precision-options[hidden]{display:none}
+.precision-options small{line-height:1.5;color:#45615d}
+#before.picking-subject{cursor:crosshair;outline:3px solid #147c70;outline-offset:3px}
+#pick-subject{width:100%}

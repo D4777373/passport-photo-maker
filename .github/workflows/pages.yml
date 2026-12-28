@@ -43,7 +43,10 @@ jobs:
           node tests/geometry.js
           node tests/validation.js
           node tests/local_ai_math.mjs
+          node tests/portrait_refine.mjs
           python scripts/build_pages.py --base-url "$SITE_URL" --ort-dir node_modules/onnxruntime-web --model .pages-assets/u2netp.onnx --model-license .pages-assets/U2NET-LICENSE.txt
+      - name: Install verified Precision AI models
+        run: python scripts/install_precision_models.py _site
       - name: Verify browser before publication
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}

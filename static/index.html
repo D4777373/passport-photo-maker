@@ -104,6 +104,13 @@
           <div><span>Output size</span><strong id="pixel-size">413 × 531 px</strong></div>
           <div><span>Print size</span><strong id="print-size"></strong></div><div><span>Format</span><strong id="format-note">JPG / PNG</strong></div>
         </div>
+        <div id="precision-options" class="precision-options" hidden>
+          <label for="ai-mode">Background detection quality</label>
+          <select id="ai-mode"><option value="precision" selected>Precision — SlimSAM + MODNet</option><option value="fast">Fast — lightweight model</option></select>
+          <button id="pick-subject" type="button" class="button secondary">Select main person</button>
+          <button id="reset-subject" type="button" class="button secondary">Reset subject to centre</button>
+          <small id="subject-hint" role="status">Default: centre of the crop. Select your subject if other people are visible.</small>
+        </div>
         <div id="local-note" class="local-note" hidden><strong>On-device processing</strong><span>Files stay in this browser. No AI request or server quota required.</span></div>
         <div id="usage-panel" class="usage-panel" aria-label="Processing allowance">
           <div class="usage-top"><span>AI processing allowance</span><strong id="usage-count">Checking…</strong></div>
@@ -130,7 +137,7 @@
         <div class="preview-grid">
           <div class="preview-card">
             <h3>Before</h3>
-            <div class="preview-well"><div class="photo-frame" id="before-frame"><img id="before" alt="Selected original crop" hidden><span id="before-empty">Your crop</span></div></div>
+            <div class="preview-well"><div class="photo-frame" id="before-frame"><img id="before" tabindex="0" alt="Selected original crop" hidden><span id="before-empty">Your crop</span></div></div>
           </div>
           <div class="preview-card">
             <h3>After</h3>

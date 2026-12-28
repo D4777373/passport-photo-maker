@@ -15,9 +15,10 @@ const aiSelected = () => $('background').value !== 'original';
 const browserAI=typeof PhotoLocalAI!=='undefined';
 const needsLocalAI=()=>browserAI&&aiSelected()&&!maskCache;
 const needsServer = () => !browserAI&&aiSelected()&&!maskCache;
-let correctedMask=null;
+let correctedMask=null, subjectPoint=[.5,.43], pickingSubject=false;
 const correctionKey=data=>data?[data.x,data.y,data.width,data.height].join(':'):'';
 const correctionFor=data=>correctedMask&&correctedMask.origin===maskCache&&correctedMask.key===correctionKey(data)?correctedMask.canvas:null;
+function resetSubject(){subjectPoint=[.5,.43];pickingSubject=false;$('before').classList.remove('picking-subject');$('subject-hint').textContent='Default: centre of the crop. Select your subject if other people are visible.';}
 function clearCorrection(){if(correctedMask)correctedMask.canvas.width=correctedMask.canvas.height=0;correctedMask=null;}
 const processingDialog = $('processing-dialog');
 
@@ -205,6 +206,10 @@ function controls() {
   $('generate').classList.toggle('needs-fix',invalid);
   $('spinner').hidden = !pending;
   $('generate').setAttribute('aria-busy', String(!!pending));
+  $('precision-options').hidden=!browserAI||!aiSelected();
+  $('ai-mode').disabled=!!pending;
+  $('pick-subject').disabled=!ready||!!pending||$('ai-mode').value!=='precision';
+  $('reset-subject').disabled=$('pick-subject').disabled;
   $('correct-mask').hidden = !result || !aiSelected() || !maskCache || !!pending || loading;
   $('download-jpg').disabled = !result || !result.jpgOk || loading;
   $('download-png').disabled = !result?.png || loading;
@@ -214,7 +219,7 @@ function controls() {
   $('local-note').querySelector('span').textContent = aiSelected() && maskCache ? 'Background mask cached for this photo. Editing, resizing and compressing need no new AI job.' : 'Crop and compression run in this browser. No AI request or server quota required.';
   $('privacy-text').textContent = server ? 'Optional server AI' : 'On-device editing';
   if(browserAI){
-    $('local-note').querySelector('span').textContent=maskCache&&aiSelected()?'Background mask cached. No repeat AI job needed.':aiSelected()?'AI runs on your device. The first use downloads the lightweight model and runtime.':'All cropping and compression runs on your device.';
+    $('local-note').querySelector('span').textContent=maskCache&&aiSelected()?'Background mask cached. '+(maskCache.method||'No repeat AI job needed.'):aiSelected()?'AI runs on your device. Precision mode downloads two models; Fast mode uses the lightweight model.':'All cropping and compression runs on your device.';
     $('privacy-text').textContent='Photos stay on your device';
     $('model-hint').textContent='First AI use downloads model files. Performance and edge quality depend on your device.';
   }
@@ -252,7 +257,7 @@ function populatePresets() {
 }
 function clearMask() {
   clearCorrection();
-  if(maskCache) {maskCache.width=0;maskCache.height=0;}
+  if(maskCache) {if(maskCache.edgeDelta)maskCache.edgeDelta.width=maskCache.edgeDelta.height=0;maskCache.width=0;maskCache.height=0;}
   maskCache=null;
 }
 function clearResult() {
@@ -324,6 +329,11 @@ function currentGeometry() {
 function cropChanged() {
   if (!ready || !cropper) return;
   const current = currentGeometry();
+  if(maskCache?.cropKey&&maskCache.cropKey!==correctionKey(current)){
+    if(maskCache.cropKey.split(':').some((v,i)=>Math.abs(Number(v)-[current.x,current.y,current.width,current.height][i])>.5)){
+      clearMask();resetSubject();
+    }
+  }
   if(correctedMask&&correctedMask.key!==correctionKey(current))clearCorrection();
   // Compare against the actual crop sent to the API, not incidental rendering events.
   if (activeCrop && Object.keys(activeCrop).some(key => Math.abs(activeCrop[key] - current[key]) > 0.5)) {
@@ -398,7 +408,7 @@ function removePhoto() {
   cropper = null;
   if (sourceUrl) URL.revokeObjectURL(sourceUrl);
   sourceBlob = sourceUrl = null;
-  clearMask();
+  clearMask();resetSubject();
   photo.removeAttribute('src');
   $('before').removeAttribute('src');
   $('before').hidden = true;
@@ -440,7 +450,7 @@ async function load(input) {
     invalidate();
     if (cropper) cropper.destroy();
     if (sourceUrl) URL.revokeObjectURL(sourceUrl);
-    clearMask();
+    clearMask();resetSubject();
     sourceBlob = prepared.blob;
     sourceUrl = URL.createObjectURL(sourceBlob);
     $('before').hidden = true;
@@ -527,8 +537,21 @@ function renderCrop(s,data) {
   } else if(s.background!=='original') {
     if(!maskCache) throw new Error('No background mask available.');
     const sx=maskCache.width/photo.naturalWidth,sy=maskCache.height/photo.naturalHeight;
+    if(maskCache.edgeDelta){
+      // Transfer ONLY the estimated edge correction to original-resolution source RGB.
+      // Fully opaque source detail and manually restored pixels remain unmodified.
+      const d=document.createElement('canvas');d.width=s.pw;d.height=s.ph;
+      const dc=d.getContext('2d',{willReadFrequently:true});dc.drawImage(maskCache.edgeDelta,0,0,s.pw,s.ph);
+      const band=128;
+      for(let row=0;row<s.ph;row+=band){
+        const bh=Math.min(band,s.ph-row),a=ctx.getImageData(0,row,s.pw,bh),b=dc.getImageData(0,row,s.pw,bh);
+        for(let i=0;i<a.data.length;i+=4){const weight=b.data[i+3]/255;if(weight)for(let c=0;c<3;c++)a.data[i+c]+=(b.data[i+c]-128)*weight;}
+        ctx.putImageData(a,0,row);
+      }d.width=d.height=0;
+    }
     ctx.globalCompositeOperation='destination-in';
-    ctx.drawImage(maskCache,x*sx,y*sy,w*sx,h*sy,0,0,s.pw,s.ph);
+    if(maskCache.cropKey)ctx.drawImage(maskCache,0,0,s.pw,s.ph);
+    else ctx.drawImage(maskCache,x*sx,y*sy,w*sx,h*sy,0,0,s.pw,s.ph);
     ctx.globalCompositeOperation='destination-over';
     ctx.fillStyle=backgrounds[s.background];ctx.fillRect(0,0,s.pw,s.ph);
     ctx.globalCompositeOperation='source-over';
@@ -550,6 +573,7 @@ function renderCrop(s,data) {
 async function generate() {
   const issues=validation().errors;
   if(issues.length) {showValidation(issues);focusField(issues[0].field);return;}
+  if(maskCache?.cropKey&&maskCache.cropKey!==correctionKey(currentGeometry()))clearMask();
   const s=settings(),serverJob=needsServer(),localJob=needsLocalAI();
   if(!ready||loading||!s||!sourceBlob||pending||(serverJob&&(!limitInfo?.available||limitOffline))) return;
   const data=currentGeometry();
@@ -563,7 +587,7 @@ async function generate() {
   try {
     if(serverJob) await requestMask(controller,token);
     if(localJob){
-      const mask=await PhotoLocalAI.mask(photo,controller.signal,stage=>{if(token===revision)$('processing-stage').textContent=stage;});
+      const mask=await PhotoLocalAI.mask(photo,controller.signal,stage=>{if(token===revision)$('processing-stage').textContent=stage;},data,$('ai-mode').value,subjectPoint);
       if(token!==revision){mask.width=mask.height=0;return;}
       maskCache=mask;
     }
@@ -691,6 +715,23 @@ $('correct-mask').addEventListener('click',()=>{
     generate();
   });
 });
+$('ai-mode').addEventListener('change',()=>{clearMask();resetSubject();invalidate('AI mode changed. Prepare again.');controls();});
+$('pick-subject').addEventListener('click',()=>{
+  pickingSubject=true;$('subject-hint').textContent='Tap or click the main person’s upper body in the Before preview below.';
+  $('before').classList.add('picking-subject');
+  $('before').scrollIntoView({block:'center',behavior:matchMedia('(prefers-reduced-motion: reduce)').matches?'auto':'smooth'});
+  $('before').focus({preventScroll:true});
+});
+$('before').addEventListener('click',e=>{
+  if(!pickingSubject||!ready||pending||$('ai-mode').value!=='precision'||!aiSelected())return;
+  const r=e.currentTarget.getBoundingClientRect();
+  subjectPoint=[Math.max(.01,Math.min(.99,(e.clientX-r.left)/r.width)),Math.max(.01,Math.min(.99,(e.clientY-r.top)/r.height))];
+  pickingSubject=false;$('before').classList.remove('picking-subject');clearMask();
+  $('subject-hint').textContent='Subject selected. Prepare the image to detect that person.';
+  invalidate('Subject changed. Prepare again.');controls();
+});
+$('before').addEventListener('keydown',e=>{if(e.key==='Escape'&&pickingSubject){resetSubject();clearMask();invalidate('Subject reset. Prepare again.');}});
+$('reset-subject').addEventListener('click',()=>{resetSubject();clearMask();invalidate('Subject reset. Prepare again.');});
 $('generate').addEventListener('click', generate);
 $('stop-waiting').addEventListener('click', stopWaiting);
 processingDialog.addEventListener('cancel', e => { e.preventDefault(); stopWaiting(); });

@@ -43,6 +43,7 @@ def run(site_url):
                 expect(page.locator("#download-jpg")).to_be_enabled(timeout=15000)
                 assert not any("/models/" in url for _,url in requests)
                 page.locator("#background").select_option("white")
+                page.locator("#ai-mode").select_option("fast")
                 page.locator("#generate").click()
                 expect(page.locator("#download-jpg")).to_be_enabled(timeout=180000)
                 expect(page.locator("#local-note")).to_contain_text("Background mask cached")
@@ -51,6 +52,21 @@ def run(site_url):
                 page.locator("#generate").click()
                 expect(page.locator("#download-jpg")).to_be_enabled(timeout=15000)
                 assert not any(method=="POST" or "/api/" in url for method,url in requests),requests
+                precision=page.evaluate("""async () => {
+                  const worker=new Worker(new URL('static/local-ai-worker.mjs',location.href),{type:'module'});
+                  const c=document.createElement('canvas');c.width=192;c.height=256;
+                  const x=c.getContext('2d');x.fillStyle='#6486a2';x.fillRect(0,0,192,256);
+                  x.fillStyle='#25333f';x.beginPath();x.ellipse(96,220,70,85,0,0,Math.PI*2);x.fill();
+                  x.fillStyle='#b68769';x.beginPath();x.ellipse(96,95,40,55,0,0,Math.PI*2);x.fill();
+                  const rgba=x.getImageData(0,0,192,256).data;
+                  return await new Promise((resolve,reject)=>{
+                    const timer=setTimeout(()=>{worker.terminate();reject(Error('Precision inference timed out'));},300000);
+                    worker.onmessage=e=>{if(e.data.stage)return;clearTimeout(timer);worker.terminate();resolve(e.data.error?{error:e.data.error}:{method:e.data.method,size:e.data.alpha.byteLength});};
+                    worker.onerror=e=>{clearTimeout(timer);worker.terminate();reject(Error(e.message));};
+                    worker.postMessage({rgba:rgba.buffer,width:192,height:256,mode:'precision',point:[.5,.43],strict:true},[rgba.buffer]);
+                  });
+                }""")
+                assert precision.get("size")==192*256 and "MODNet" in precision.get("method",""),precision
                 assert not errors,errors
                 assert page.evaluate("document.documentElement.scrollWidth === innerWidth")
                 browser.close()
