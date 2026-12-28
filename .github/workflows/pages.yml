@@ -29,12 +29,12 @@ jobs:
         run: |
           npm ci --ignore-scripts
           npm install --no-save --package-lock=false --ignore-scripts onnxruntime-web@1.22.0
-          curl --fail --location --retry 3 --output node_modules/onnxruntime-web/LICENSE https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE
-          curl --fail --location --retry 3 --output node_modules/onnxruntime-web/ThirdPartyNotices.txt https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/ThirdPartyNotices.txt
+          curl --fail --location --retry 6 --retry-all-errors --retry-max-time 180 --connect-timeout 20 --max-time 120 --output node_modules/onnxruntime-web/LICENSE https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/LICENSE
+          curl --fail --location --retry 6 --retry-all-errors --retry-max-time 180 --connect-timeout 20 --max-time 120 --output node_modules/onnxruntime-web/ThirdPartyNotices.txt https://raw.githubusercontent.com/microsoft/onnxruntime/v1.22.0/ThirdPartyNotices.txt
 
           mkdir -p .pages-assets
-          curl --fail --location --retry 3 --output .pages-assets/u2netp.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
-          curl --fail --location --retry 3 --output .pages-assets/U2NET-LICENSE.txt https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE
+          curl --fail --location --retry 6 --retry-all-errors --retry-max-time 180 --connect-timeout 20 --max-time 120 --output .pages-assets/u2netp.onnx https://github.com/danielgatis/rembg/releases/download/v0.0.0/u2netp.onnx
+          curl --fail --location --retry 6 --retry-all-errors --retry-max-time 180 --connect-timeout 20 --max-time 120 --output .pages-assets/U2NET-LICENSE.txt https://raw.githubusercontent.com/xuebinqin/U-2-Net/master/LICENSE
       - name: Validate and build public site
         env:
           SITE_URL: ${{ steps.pages.outputs.base_url }}
